@@ -1,0 +1,10 @@
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore text editors
+.vscode/
+.idea/
+
+# Ignore logs
+*.log

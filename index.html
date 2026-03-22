@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator - SDXL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-5%, -5%) rotate(5deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .model-info {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .model-info.loading { color: #fbbf24; }
+        .model-info.ready { color: #10b981; }
+        .model-info.error { color: #ef4444; }
+
+        .main-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .prompt-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .prompt-input {
+            width: 100%;
+            padding: 20px 25px;
+            font-size: 1.1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            color: #ffffff;
+            resize: vertical;
+            min-height: 120px;
+            transition: all 0.3s ease;
+        }
+
+        .prompt-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.2);
+        }
+
+        .prompt-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .options-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .option-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .option-label {
+            display: block;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 8px;
+        }
+
+        .option-select {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option-select:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        .option-select option {
+            background: #1a1a2e;
+            color: #ffffff;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 20px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            border: none;
+            border-radius: 16px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .generate-btn:hover::before {
+            left: 100%;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.4);
+        }
+
+        .generate-btn:disabled {
+            background: linear-gradient(135deg, #4b5563 0%, #6b7280 100%);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            display: none;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .image-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #resultImage {
+            max-width: 100%;
+            max-height: 600px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        #resultImage.visible {
+            display: inline-block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .loading-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .loading-container.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .loading-progress {
+            width: 300px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .loading-status {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .image-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .action-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .history-section {
+            margin-top: 40px;
+        }
+
+        .history-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .history-item {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .history-item:hover {
+            transform: scale(1.05);
+        }
+
+        .history-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .history-item-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 10px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .history-item:hover .history-item-overlay {
+            opacity: 1;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1a2e;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 12px;
+            color: #ffffff;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.active {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success { border-color: #10b981; }
+        .toast.error { border-color: #ef4444; }
+        .toast.info { border-color: #3b82f6; }
+
+        .requirements {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .requirements h3 {
+            color: #ef4444;
+            margin-bottom: 10px;
+        }
+
+        .requirements p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            .main-card { padding: 25px; }
+            .options-row { flex-direction: column; }
+            .option-group { min-width: 100%; }
+            .loading-progress { width: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="container">
+        <header>
+            <h1>AI Image Generator</h1>
+            <p class="subtitle">SDXL (Stable Diffusion XL) - Running locally in your browser</p>
+            <div class="model-info loading" id="modelStatus">⏳ Loading SDXL model...</div>
+        </header>
+
+        <div class="requirements" id="requirements">
+            <h3>⚠️ WebGPU Required</h3>
+            <p>This uses SDXL directly in your browser via WebGPU.<br>
+            You need: Chrome/Edge 113+, a modern GPU with 8GB+ VRAM.<br>
+            If it fails, the procedural generator is below.</p>
+        </div>
+
+        <div class="main-card">
+            <div class="input-section">
+                <label class="prompt-label" for="prompt">Describe your image</label>
+                <textarea 
+                    class="prompt-input" 
+                    id="prompt" 
+                    placeholder="A photorealistic portrait of a woman, golden hour lighting, detailed skin texture, 8k quality..."
+                    rows="4"
+                ></textarea>
+
+                <div class="options-row">
+                    <div class="option-group">
+                        <span class="option-label">Image Size</span>
+                        <select class="option-select" id="size">
+                            <option value="1024">HD (1024×1024)</option>
+                            <option value="512">Fast (512×512)</option>
+                        </select>
+                    </div>
+                    <div class="option-group">
+                        <span class="option-label">Quality (Steps)</span>
+                        <select class="option-select" id="steps">
+                            <option value="4">Turbo (4 steps)</option>
+                            <option value="8" selected>Balanced (8 steps)</option>
+                            <option value="15">Quality (15 steps)</option>
+                        </select>
+                    </div>
+                    <div class="option-group">
+                        <span class="option-label">Prompt Guidance</span>
+                        <select class="option-select" id="guidance">
+                            <option value="0">None (0)</option>
+                            <option value="5">Creative (5)</option>
+                            <option value="7.5" selected>Balanced (7.5)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="generate-btn" id="generateBtn" onclick="generateImage()" disabled>
+                    <span>🔄 Loading model...</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="main-card">
+                <div class="image-container">
+                    <div class="loading-container" id="loadingContainer">
+                        <div class="spinner"></div>
+                        <p class="loading-text" id="loadingText">Initializing SDXL...</p>
+                        <div class="loading-progress">
+                            <div class="loading-progress-bar" id="progressBar" style="width: 0%"></div>
+                        </div>
+                        <p class="loading-status" id="loadingStatus"></p>
+                    </div>
+                    <img id="resultImage" alt="Generated image">
+                </div>
+                <div class="image-actions" id="imageActions" style="display: none;">
+                    <button class="action-btn" onclick="downloadImage()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Download
+                    </button>
+                    <button class="action-btn" onclick="copyImage()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        Copy
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fallback Procedural Generator -->
+        <div class="main-card">
+            <h3 style="margin-bottom: 15px; color: rgba(255,255,255,0.8);">🎨 Fallback: Procedural Generator</h3>
+            <p style="color: rgba(255,255,255,0.5); margin-bottom: 20px; font-size: 0.9rem;">
+                If SDXL doesn't work in your browser, use this procedural generator.
+            </p>
+            <textarea class="prompt-input" id="proceduralPrompt" placeholder="Abstract colorful patterns..." style="min-height: 80px; margin-bottom: 15px;"></textarea>
+            <button class="generate-btn" onclick="generateProcedural()" style="margin-top: 10px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                <span>🎨 Generate Procedural Art</span>
+            </button>
+        </div>
+
+        <div class="history-section" id="historySection" style="display: none;">
+            <h2 class="history-title">Recent Generations</h2>
+            <div class="history-grid" id="historyGrid"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // SDXL (Stable Diffusion XL) - Browser Implementation
+        
+        let currentImageUrl = '';
+        let pipeline = null;
+        let modelLoaded = false;
+        const history = [];
+
+        // Dynamic import for transformers
+        let transformers = null;
+        
+        async function loadTransformers() {
+            // Using a more reliable CDN
+            transformers = await import('https://esm.sh/@xenova/transformers@2.17.2');
+            return transformers;
+        }
+
+        // Check WebGPU support
+        async function checkWebGPU() {
+            if (!navigator.gpu) {
+                return { supported: false, reason: 'WebGPU not available. Use Chrome 113+ or Edge 113+' };
+            }
+            try {
+                const adapter = await navigator.gpu.requestAdapter();
+                if (!adapter) return { supported: false, reason: 'No GPU adapter found' };
+                return { supported: true, adapter };
+            } catch (e) {
+                return { supported: false, reason: e.message };
+            }
+        }
+
+        // Initialize SDXL model
+        async function initModel() {
+            const status = document.getElementById('modelStatus');
+            const btn = document.getElementById('generateBtn');
+            const req = document.getElementById('requirements');
+            
+            try {
+                const gpuCheck = await checkWebGPU();
+                
+                if (!gpuCheck.supported) {
+                    status.className = 'model-info error';
+                    status.textContent = '⚠️ WebGPU not available';
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>🎨 Use Procedural Generator</span>';
+                    return false;
+                }
+
+                status.textContent = '📥 Loading SDXL model...';
+                status.className = 'model-info loading';
+                btn.innerHTML = '<span>📥 Downloading model (~3GB)...</span>';
+                
+                // Load transformers
+                const tf = await loadTransformers();
+                
+                // Try SDXL turbo model - faster and more reliable in browser
+                // Note: SDXL in browser is limited, we use a smaller variant
+                try {
+                    // Try SDXL 1.0 base model (might not fit in browser memory)
+                    pipeline = await tf.pipeline('text-to-image', 'xenova/stable-diffusion-xl-turbo', {
+                        device: 'webgpu',
+                        dtype: 'q4', // Quantized to 4-bit to save memory
+                        progress_callback: (p) => {
+                            if (p.status === 'progress') {
+                                const percent = Math.round(p.progress * 100);
+                                status.textContent = `📥 Downloading SDXL... ${percent}%`;
+                                btn.innerHTML = `<span>📥 ${percent}%</span>`;
+                            }
+                        }
+                    });
+                } catch (e) {
+                    console.log('SDXL not available, trying SD 2.1:', e);
+                    // Fallback to SD 2.1 if SDXL fails
+                    pipeline = await tf.pipeline('text-to-image', 'xenova/stable-diffusion-2-1-base', {
+                        device: 'webgpu',
+                        dtype: 'q4',
+                        progress_callback: (p) => {
+                            if (p.status === 'progress') {
+                                const percent = Math.round(p.progress * 100);
+                                status.textContent = `📥 Downloading SD... ${percent}%`;
+                                btn.innerHTML = `<span>📥 ${percent}%</span>`;
+                            }
+                        }
+                    });
+                    status.textContent = '📝 Using SD 2.1 (SDXL memory too high)';
+                }
+                
+                modelLoaded = true;
+                status.className = 'model-info ready';
+                status.textContent = '✅ Model ready!';
+                btn.disabled = false;
+                btn.innerHTML = '<span>✨ Generate Image</span>';
+                req.style.display = 'none';
+                
+                return true;
+            } catch (error) {
+                console.error('Model loading error:', error);
+                status.className = 'model-info error';
+                status.textContent = '⚠️ Model failed - use procedural';
+                btn.disabled = false;
+                btn.innerHTML = '<span>🎨 Use Procedural Generator</span>';
+                return false;
+            }
+        }
+
+        // Initialize on page load
+        initModel().then(success => {
+            if (success) {
+                showToast('Model loaded! Ready to generate.', 'success');
+            }
+        });
+
+        // Generate with SDXL/SD
+        async function generateImage() {
+            const prompt = document.getElementById('prompt').value.trim();
+            if (!prompt) {
+                showToast('Please enter a description', 'error');
+                return;
+            }
+
+            if (!modelLoaded || !pipeline) {
+                generateProcedural();
+                return;
+            }
+
+            const generateBtn = document.getElementById('generateBtn');
+            const resultSection = document.getElementById('resultSection');
+            const loadingContainer = document.getElementById('loadingContainer');
+            const resultImage = document.getElementById('resultImage');
+            const imageActions = document.getElementById('imageActions');
+            const loadingText = document.getElementById('loadingText');
+            const progressBar = document.getElementById('progressBar');
+            const loadingStatus = document.getElementById('loadingStatus');
+
+            resultSection.classList.add('active');
+            loadingContainer.classList.add('active');
+            resultImage.style.display = 'none';
+            resultImage.classList.remove('visible');
+            imageActions.style.display = 'none';
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span>⏳ Generating...</span>';
+
+            try {
+                const size = parseInt(document.getElementById('size').value);
+                const steps = parseInt(document.getElementById('steps').value);
+                const guidance = parseFloat(document.getElementById('guidance').value);
+
+                loadingText.textContent = 'Generating with SDXL...';
+                loadingStatus.textContent = 'Running inference on GPU...';
+                progressBar.style.width = '10%';
+
+                // Generate the image
+                const output = await pipeline(prompt, {
+                    num_inference_steps: steps,
+                    guidance_scale: guidance,
+                    height: size,
+                    width: size,
+                });
+
+                progressBar.style.width = '100%';
+                loadingStatus.textContent = 'Complete!';
+
+                // Get the generated image
+                const imageBlob = await output[0].toBlob('image/png');
+                currentImageUrl = URL.createObjectURL(imageBlob);
+
+                // Display result
+                resultImage.src = currentImageUrl;
+                resultImage.style.display = 'inline-block';
+                setTimeout(() => resultImage.classList.add('visible'), 100);
+                imageActions.style.display = 'flex';
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<span>✨ Generate Image</span>';
+                loadingContainer.classList.remove('active');
+
+                addToHistory(currentImageUrl, prompt);
+                showToast('Image generated with SDXL/SD!', 'success');
+
+            } catch (error) {
+                console.error('Generation error:', error);
+                loadingContainer.classList.remove('active');
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<span>✨ Generate Image</span>';
+                showToast('Error: ' + error.message.substring(0, 50), 'error');
+            }
+        }
+
+        // Fallback procedural generator
+        async function generateProcedural() {
+            const prompt = document.getElementById('proceduralPrompt').value.trim() || 'abstract art';
+            
+            const resultSection = document.getElementById('resultSection');
+            const loadingContainer = document.getElementById('loadingContainer');
+            const resultImage = document.getElementById('resultImage');
+            const imageActions = document.getElementById('imageActions');
+
+            resultSection.classList.add('active');
+            loadingContainer.classList.add('active');
+            resultImage.style.display = 'none';
+            imageActions.style.display = 'none';
+
+            await new Promise(r => setTimeout(r, 1500));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            const seed = getSeedFromPrompt(prompt);
+            const colors = ['#667EEA', '#764BA2', '#F093FB', '#4FACFE', '#00F2FE', '#43E97B'];
+
+            const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 400);
+            gradient.addColorStop(0, colors[Math.floor(seededRandom(seed) * colors.length)]);
+            gradient.addColorStop(1, '#0F0C29');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+
+            for (let i = 0; i < 50; i++) {
+                const cx = seededRandom(seed + i * 7) * 512;
+                const cy = seededRandom(seed + i * 11) * 512;
+                const r = 20 + seededRandom(seed + i * 13) * 100;
+                
+                ctx.beginPath();
+                const points = 5 + Math.floor(seededRandom(seed + i * 17) * 5);
+                for (let j = 0; j <= points; j++) {
+                    const angle = (j / points) * Math.PI * 2;
+                    const rad = r * (0.5 + seededRandom(seed + i * 19 + j) * 0.5);
+                    const x = cx + Math.cos(angle) * rad;
+                    const y = cy + Math.sin(angle) * rad;
+                    if (j === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                
+                const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                grad.addColorStop(0, colors[i % colors.length] + 'AA');
+                grad.addColorStop(1, colors[i % colors.length] + '11');
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+
+            for (let i = 0; i < 20; i++) {
+                ctx.beginPath();
+                let x = seededRandom(seed + i * 23) * 512;
+                let y = seededRandom(seed + i * 29) * 512;
+                ctx.moveTo(x, y);
+                
+                for (let j = 0; j < 12; j++) {
+                    x += (seededRandom(seed + i * 31 + j) - 0.5) * 80;
+                    y += (seededRandom(seed + i * 37 + j) - 0.5) * 80;
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.strokeStyle = colors[i % colors.length] + '66';
+                ctx.lineWidth = 2 + seededRandom(seed + i * 41) * 4;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+
+            currentImageUrl = canvas.toDataURL('image/png');
+            loadingContainer.classList.remove('active');
+            
+            resultImage.src = currentImageUrl;
+            resultImage.style.display = 'inline-block';
+            setTimeout(() => resultImage.classList.add('visible'), 100);
+            imageActions.style.display = 'flex';
+
+            addToHistory(currentImageUrl, prompt);
+            showToast('Procedural art generated!', 'info');
+        }
+
+        function seededRandom(seed) {
+            const x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function getSeedFromPrompt(prompt) {
+            let hash = 0;
+            for (let i = 0; i < prompt.length; i++) {
+                hash = ((hash << 5) - hash) + prompt.charCodeAt(i);
+                hash &= hash;
+            }
+            return Math.abs(hash);
+        }
+
+        function addToHistory(url, prompt) {
+            history.unshift({ url, prompt, time: Date.now() });
+            if (history.length > 12) history.pop();
+            updateHistory();
+        }
+
+        function updateHistory() {
+            const section = document.getElementById('historySection');
+            const grid = document.getElementById('historyGrid');
+            if (!history.length) { section.style.display = 'none'; return; }
+            
+            section.style.display = 'block';
+            grid.innerHTML = history.map((h, i) => `
+                <div class="history-item" onclick="viewHistory(${i})">
+                    <img src="${h.url}" alt="">
+                    <div class="history-item-overlay">${h.prompt.substring(0, 40)}...</div>
+                </div>
+            `).join('');
+        }
+
+        function viewHistory(index) {
+            const h = history[index];
+            currentImageUrl = h.url;
+            
+            const section = document.getElementById('resultSection');
+            const img = document.getElementById('resultImage');
+            const actions = document.getElementById('imageActions');
+            
+            section.classList.add('active');
+            document.getElementById('loadingContainer').classList.remove('active');
+            img.src = h.url;
+            img.style.display = 'inline-block';
+            setTimeout(() => img.classList.add('visible'), 100);
+            actions.style.display = 'flex';
+        }
+
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.href = currentImageUrl;
+            link.download = `sdxl-image-${Date.now()}.png`;
+            link.click();
+            showToast('Downloaded!', 'success');
+        }
+
+        async function copyImage() {
+            try {
+                const blob = await fetch(currentImageUrl).then(r => r.blob());
+                await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+                showToast('Copied!', 'success');
+            } catch { showToast('Copy failed', 'error'); }
+        }
+
+        function showToast(msg, type = 'info') {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.className = `toast ${type} active`;
+            setTimeout(() => t.classList.remove('active'), 3000);
+        }
+
+        document.getElementById('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) generateImage(); });
+        document.getElementById('proceduralPrompt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) generateProcedural(); });
+    </script>
+</body>
+</html>
