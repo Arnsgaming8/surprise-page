@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎉 A Surprise For You!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .container {
+            text-align: center;
+            z-index: 10;
+            padding: 2rem;
+        }
+        
+        h1 {
+            font-size: clamp(2rem, 8vw, 4rem);
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 3s ease infinite;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        h1:hover {
+            transform: scale(1.1) rotate(-2deg);
+        }
+        
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .message {
+            font-size: 1.5rem;
+            color: #e0e0e0;
+            margin-bottom: 2rem;
+            opacity: 0;
+            animation: fade-in 1s ease 0.5s forwards;
+        }
+        
+        @keyframes fade-in {
+            to { opacity: 1; }
+        }
+        
+        .gift-box {
+            width: 150px;
+            height: 150px;
+            margin: 2rem auto;
+            cursor: pointer;
+            position: relative;
+            animation: bounce 2s ease infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        .gift-box:hover {
+            animation: shake 0.5s ease infinite;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+        
+        .gift-lid {
+            width: 160px;
+            height: 40px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-radius: 8px;
+            position: absolute;
+            top: -20px;
+            left: -5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .gift-lid::before {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 50px;
+            background: #f1c40f;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -30px;
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .gift-body {
+            width: 150px;
+            height: 110px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-radius: 0 0 10px 10px;
+            position: absolute;
+            top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        .gift-ribbon {
+            position: absolute;
+            width: 20px;
+            height: 100%;
+            background: #f1c40f;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .gift-bow {
+            position: absolute;
+            width: 60px;
+            height: 30px;
+            top: -45px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .gift-bow::before, .gift-bow::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #f1c40f;
+            top: 0;
+        }
+        
+        .gift-bow::before { left: 0; }
+        .gift-bow::after { right: 0; }
+        
+        .click-hint {
+            color: #888;
+            font-size: 1rem;
+            margin-top: 1rem;
+            animation: pulse 2s ease infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        
+        .revealed-content {
+            display: none;
+            text-align: center;
+        }
+        
+        .revealed-content.show {
+            display: block;
+            animation: celebrate 1s ease;
+        }
+        
+        @keyframes celebrate {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .surprise-text {
+            font-size: 2rem;
+            color: #fff;
+            margin: 2rem 0;
+            text-shadow: 0 0 20px rgba(255,107,107,0.8);
+        }
+        
+        .emoji-rain {
+            position: fixed;
+            font-size: 2rem;
+            pointer-events: none;
+            animation: fall linear forwards;
+            z-index: 100;
+        }
+        
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        .star {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s ease infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+        
+        button {
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255,107,107,0.6);
+        }
+        
+        .hidden-message {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 0.8rem;
+            color: #444;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        
+        .hidden-message:hover {
+            opacity: 1;
+        }
+        
+        .secret {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            padding: 3rem;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 1000;
+        }
+        
+        .secret.show {
+            display: block;
+            animation: pop 0.5s ease;
+        }
+        
+        @keyframes pop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            70% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .secret h2 {
+            color: #f1c40f;
+            margin-bottom: 1rem;
+        }
+        
+        .secret p {
+            color: #fff;
+            line-height: 1.8;
+        }
+        
+        .close-secret {
+            margin-top: 1rem;
+            background: #333;
+        }
+    </style>
+</head>
+<body>
+    <!-- Stars background -->
+    <div id="stars"></div>
+    
+    <div class="container" id="initial-view">
+        <h1>🎁 You Found a Surprise!</h1>
+        <p class="message">Something wonderful awaits...</p>
+        
+        <div class="gift-box" onclick="openGift()">
+            <div class="gift-bow"></div>
+            <div class="gift-lid"></div>
+            <div class="gift-body">
+                <div class="gift-ribbon"></div>
+            </div>
+        </div>
+        
+        <p class="click-hint">Click the gift to open! 👆</p>
+    </div>
+    
+    <div class="revealed-content" id="revealed-view">
+        <h1>🎉 SURPRISE! 🎉</h1>
+        <p class="surprise-text">🎂 Happy Everything! 🎂</p>
+        <p class="message">May your day be filled with joy, laughter, and amazing moments! ✨</p>
+        <div>
+            <button onclick="launchConfetti()">🎊 Launch Confetti!</button>
+            <button onclick="launchEmojis()">😂 Send Emojis!</button>
+            <button onclick="reset()">🔄 Open Again</button>
+        </div>
+    </div>
+    
+    <div class="hidden-message" onclick="showSecret()">Psst... click me</div>
+    
+    <div class="secret" id="secret">
+        <h2>🌟 You found the secret!</h2>
+        <p>Congratulations, curious one!<br><br>
+        You discovered the easter egg!<br>
+        Here's a virtual high-five! ✋<br><br>
+        <em>Keep exploring and never stop being curious!</em></p>
+        <button class="close-secret" onclick="hideSecret()">Close</button>
+    </div>
+    
+    <script>
+        // Create stars
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + 'vw';
+                star.style.top = Math.random() * 100 + 'vh';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                star.style.width = Math.random() * 3 + 1 + 'px';
+                star.style.height = star.style.width;
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        createStars();
+        
+        let isOpened = false;
+        
+        function openGift() {
+            if (isOpened) return;
+            isOpened = true;
+            
+            // Create initial burst
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => createConfetti(), i * 50);
+            }
+            
+            document.getElementById('initial-view').style.display = 'none';
+            document.getElementById('revealed-view').classList.add('show');
+            
+            // Auto launch celebration
+            setTimeout(() => launchConfetti(), 500);
+        }
+        
+        function launchConfetti() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => createConfetti(), i * 30);
+            }
+        }
+        
+        function launchEmojis() {
+            const emojis = ['😂', '🤣', '😊', '🎉', '🎊', '🥳', '😍', '🤩', '🙌', '💖'];
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => createEmojiRain(emojis), i * 100);
+            }
+        }
+        
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3'];
+            const shapes = ['■', '●', '▲', '◆', '★', '●'];
+            
+            for (let i = 0; i < 10; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-20px';
+                confetti.style.fontSize = Math.random() * 20 + 10 + 'px';
+                confetti.style.color = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetti.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+                confetti.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+                confetti.style.zIndex = '1000';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+        
+        function createEmojiRain(emojis) {
+            for (let i = 0; i < 3; i++) {
+                const emoji = document.createElement('div');
+                emoji.className = 'emoji-rain';
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                emoji.style.left = Math.random() * 100 + 'vw';
+                emoji.style.top = '-50px';
+                emoji.style.animationDuration = Math.random() * 2 + 2 + 's';
+                document.body.appendChild(emoji);
+                
+                setTimeout(() => emoji.remove(), 4000);
+            }
+        }
+        
+        function reset() {
+            document.getElementById('revealed-view').classList.remove('show');
+            document.getElementById('initial-view').style.display = 'block';
+            isOpened = false;
+        }
+        
+        function showSecret() {
+            document.getElementById('secret').classList.add('show');
+        }
+        
+        function hideSecret() {
+            document.getElementById('secret').classList.remove('show');
+        }
+        
+        // Add keyboard secret
+        let keySequence = '';
+        const secretCode = 'surprise';
+        document.addEventListener('keydown', (e) => {
+            keySequence += e.key.toLowerCase();
+            if (keySequence.includes(secretCode)) {
+                showSecret();
+                keySequence = '';
+            }
+            if (keySequence.length > 20) {
+                keySequence = keySequence.slice(-10);
+            }
+        });
+        
+        // Konami code easter egg
+        let konamiIndex = 0;
+        const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+        document.addEventListener('keydown', (e) => {
+            if (e.key === konamiCode[konamiIndex]) {
+                konamiIndex++;
+                if (konamiIndex === konamiCode.length) {
+                    launchConfetti();
+                    launchEmojis();
+                    konamiIndex = 0;
+                }
+            } else {
+                konamiIndex = 0;
+            }
+        });
+    </script>
+</body>
+</html>
